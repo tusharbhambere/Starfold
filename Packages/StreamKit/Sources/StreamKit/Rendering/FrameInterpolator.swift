@@ -61,6 +61,9 @@ final class FrameInterpolator: FrameInterpolating, @unchecked Sendable {
             )
             let width = Int((Double(format.width) * scale).rounded()) & ~1
             let height = Int((Double(format.height) * scale).rounded()) & ~1
+            // The size limits are macOS 27 SDK API; an Xcode 26 build (STARFOLD_SDK26) relies on
+            // the configuration initializer below to reject unsupported sizes.
+            #if !STARFOLD_SDK26
             if #available(macOS 27.0, *) {
                 guard
                     let maximumDimension =
@@ -73,6 +76,7 @@ final class FrameInterpolator: FrameInterpolating, @unchecked Sendable {
                     width * height <= maximumPixelCount
                 else { return nil }
             }
+            #endif
 
             let videoRange = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
             guard
