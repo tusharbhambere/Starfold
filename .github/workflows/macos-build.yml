@@ -14,24 +14,25 @@ concurrency:
 jobs:
   build-macos:
     name: Build StarfoldMac
-    # The Mac target uses macOS 27 SDK APIs, so it needs Xcode 27 or later (see README).
-    runs-on: macos-27
+    # The Mac target prefers Xcode 27 (macOS 27 SDK). GitHub-hosted macos-26 runners only ship
+    # Xcode 26, so the build falls back to it with STARFOLD_SDK26, which compiles out the
+    # macOS 27-only features (they are already gated at runtime with #available).
+    runs-on: macos-26
     timeout-minutes: 60
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Select latest Xcode 27+
+      - name: Select Xcode (27+ if available, else latest 26)
         run: |
           XCODE=$(ls -d /Applications/Xcode_2[7-9]*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
-          if [ -z "$XCODE" ]; then
-            XCODE=$(ls -d /Applications/Xcode_2[7-9]*.app 2>/dev/null | sort -V | tail -1)
-          fi
-          if [ -z "$XCODE" ]; then
-            echo "::error::Xcode 27 or later is required but none is installed on this runner."
-            ls -d /Applications/Xcode*.app || true
-            exit 1
+          if [ -n "$XCODE" ]; then
+            echo "SDK_CONDITIONS=" >> "$GITHUB_ENV"
+          else
+            XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+            echo "::warning::Xcode 27 is not installed on this runner; building with $XCODE and STARFOLD_SDK26 (macOS 27-only features compiled out)."
+            echo "SDK_CONDITIONS=STARFOLD_SDK26" >> "$GITHUB_ENV"
           fi
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
@@ -58,6 +59,7 @@ jobs:
             CODE_SIGN_STYLE=Manual \
             DEVELOPMENT_TEAM= \
             PROVISIONING_PROFILE_SPECIFIER= \
+            "SWIFT_ACTIVE_COMPILATION_CONDITIONS=\$(inherited) $SDK_CONDITIONS" \
             2>&1 | tee build.log | grep -E "error:|warning: .*deprecated|\*\* BUILD" || true
           grep -q "\*\* BUILD SUCCEEDED \*\*" build.log
 
