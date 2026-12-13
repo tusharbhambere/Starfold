@@ -17,7 +17,8 @@ struct XboxButtonSettingsSource {
 extension XboxButtonSettingsSource {
     @MainActor
     init?() {
-        #if os(tvOS)
+        // STARFOLD_SDK26: built with an Xcode 26 SDK, which lacks the Home button settings API.
+        #if os(tvOS) || STARFOLD_SDK26
         return nil
         #else
         guard #available(macOS 27.0, iOS 27.0, visionOS 27.0, *) else { return nil }
