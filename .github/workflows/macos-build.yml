@@ -14,7 +14,7 @@ concurrency:
 jobs:
   build-macos:
     name: Build StarfoldMac
-    # The Mac target needs macOS 26 SDK / Xcode 26 (Swift tools 6.2).
+    # The Mac target uses macOS 27 SDK APIs, so it needs Xcode 27 or later (see README).
     runs-on: macos-26
     timeout-minutes: 60
 
@@ -22,10 +22,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Select latest Xcode 26
+      - name: Select latest Xcode 27+
         run: |
-          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
-          if [ -n "$XCODE" ]; then sudo xcode-select -s "$XCODE"; fi
+          XCODE=$(ls -d /Applications/Xcode_2[7-9]*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          if [ -z "$XCODE" ]; then
+            XCODE=$(ls -d /Applications/Xcode_2[7-9]*.app 2>/dev/null | sort -V | tail -1)
+          fi
+          if [ -z "$XCODE" ]; then
+            echo "::error::Xcode 27 or later is required but none is installed on this runner."
+            ls -d /Applications/Xcode*.app || true
+            exit 1
+          fi
+          sudo xcode-select -s "$XCODE"
           xcodebuild -version
 
       - name: Cache Swift packages
