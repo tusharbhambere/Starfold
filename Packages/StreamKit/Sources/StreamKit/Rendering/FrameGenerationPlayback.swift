@@ -118,14 +118,13 @@ final class FrameGenerationPlayback: @unchecked Sendable {
     }
 
     func takeCounters() -> Counters {
-        counters.withLock {
-            defer {
-                $0.real = 0
-                $0.generated = 0
-                $0.missed = 0
-            }
+        counters.withLock { state in
+            let snapshot = state
+            state.real = 0
+            state.generated = 0
+            state.missed = 0
 
-            return $0
+            return snapshot
         }
     }
 
