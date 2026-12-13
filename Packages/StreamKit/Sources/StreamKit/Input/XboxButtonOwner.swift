@@ -13,7 +13,8 @@ public enum XboxButtonOwner: Sendable, Equatable {
     case unknown
 }
 
-#if !os(tvOS)
+// STARFOLD_SDK26 is set when building with an Xcode 26 SDK, which lacks this API.
+#if !os(tvOS) && !STARFOLD_SDK26
 @available(macOS 27.0, iOS 27.0, visionOS 27.0, *)
 extension XboxButtonOwner {
     init(inAppAction: GCControllerHomeButtonSettingsManager.InAppAction) {
